@@ -42,6 +42,7 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
 | Tag | Date | What changed |
 |---|---|---|
 | `v1.11.1-int.1` | 2026-12-21 | First tag of `integration`: `java-combined` (Java) and `bedrock-combined` (Bedrock) in one, plus the two trapdoor fixes that were in Mindcraft's patch |
+| `v1.11.1-int.2` | 2026-12-21 | Minecraft 26.4 (#174): 26.4 gets every movement rule 26.1 has, and brittle ice is as slippery as ice. 26.4 is added to our own `climbableTrapdoor` and `sneakSinksInWater` lists in the merge |
 
 ## Working Here
 
