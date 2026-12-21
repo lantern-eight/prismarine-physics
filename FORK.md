@@ -27,6 +27,7 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
 |---|---|---|---|---|
 | Upstream `master` past the 1.11.1 release: the 26.2 and 26.3 feature lists, fluids measured from the feet, sprint stopping after a collision, flight the server grants, a wider step-up probe | Upstream commits `a5353a9..1667e81`, not released | Merged upstream | both | A release after 1.11.1 |
 | The engine runs on Bedrock data, with Bedrock's movement constants | @Pix3lPirat3's PR, merged at `e6181bf`; its branch was rewritten once (author email only, same files) and its new head `8ca39f8` is merged too | [#152](https://github.com/PrismarineJS/prismarine-physics/pull/152) open, draft | Bedrock | A release has #152 |
+| 26.4 gets every movement rule 26.1 has (the lists name versions one by one, so a new version starts with none), and brittle ice is as slippery as ice | @NextdoorPsycho's PR, head `7903a28`. The two lists of ours it could not know, `climbableTrapdoor` and `sneakSinksInWater`, got 26.4 in the merge | [#174](https://github.com/PrismarineJS/prismarine-physics/pull/174) open | Java | A release has #174 |
 | A test that 26.2 and 26.3 use the proportional liquid gravity | @DallasCarraher's PR, at `b928638` | [#145](https://github.com/PrismarineJS/prismarine-physics/pull/145) open. Its version-list change reached master through #138 and #158, so only its test is extra here | Java | #145 is merged or closed |
 | Two block faces that touch count as touching when floating-point rounding leaves them a hair apart | @aibengineering's PR, at `2749535` | [#135](https://github.com/PrismarineJS/prismarine-physics/pull/135) open, draft | both | A release has #135 |
 | A player who holds sneak in water sinks, as the game's client makes it (1.13 and later) | Our fix, `fix/sneak-sinks-in-water` | [#173](https://github.com/PrismarineJS/prismarine-physics/pull/173) open | Java | A release has #173 |
@@ -61,5 +62,9 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
 - **Testing:** `npm install`, then `npm test` (`standard`, then mocha). All offline: the Bedrock tests read
   Bedrock data through prismarine-registry, and nothing needs a server. Nothing fails before any change of ours:
   71 pass on the old Java pin (`860b030`), 81 on the old Bedrock pin (`dc75f1d`), 152 on `v1.11.1-int.1`.
+  With #174: 153, the brittle ice one only with 26.4's data (copy this project's fork of minecraft-data into
+  `node_modules`).
+- **A new game version:** `lib/features.json` names versions one by one, so add the version to every list that
+  has the one before it, the lists of our own fixes included (`test/features.test.js` fails for one left out).
 
 The system across all the forks is described in Mindcraft's `docs/library-forks.md`.
