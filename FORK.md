@@ -47,6 +47,7 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
 |---|---|---|
 | `v1.11.1-int.1` | 2026-12-21 | First tag of `integration`: `java-combined` (Java) and `bedrock-combined` (Bedrock) in one, plus the two trapdoor fixes that were in Mindcraft's patch |
 | `v1.11.1-int.2` | 2026-12-21 | Minecraft 26.4 (#174): 26.4 gets every movement rule 26.1 has, and brittle ice is as slippery as ice. 26.4 is added to our own `climbableTrapdoor` and `sneakSinksInWater` lists in the merge |
+| `v1.11.1-int.3` | 2026-12-22 | An open trapdoor over a ladder is climbed as the game does it, by #171 and #170 in place of our own fix (which took a closed one before 1.13 for open), 26.4's poplar one too; a sneaking player is held at an edge over an open trapdoor or a carpet; on Bedrock, cave vines with and without berries and the nether vines are climbed. The sneak and the trapdoors change Java too |
 
 ## Working Here
 
