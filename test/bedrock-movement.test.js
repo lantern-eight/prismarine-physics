@@ -252,7 +252,7 @@ describe('bedrock physics', function () {
     return -simulate(world, { ...noControl, forward: true, sneak: true }, 60).bot.entity.position.z
   }
 
-  // As a Bedrock Dedicated Server (1.26.70) steps the player itself: held over open trapdoors and over low blocks
+  // As a Bedrock Dedicated Server (1.26.71) steps the player itself: held over open trapdoors and over low blocks
   // more than a step down, and let down a step of up to 0.5675.
   it('holds a sneaking player at an edge by the shapes under it', function () {
     const openTrapdoor = { direction: 1, open_bit: 1, upside_down_bit: 0 } // its plate at the east side
