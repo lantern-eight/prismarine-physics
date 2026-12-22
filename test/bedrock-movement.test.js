@@ -237,4 +237,31 @@ describe('bedrock physics', function () {
   it('lets a player fall through a plant that is no vine', function () {
     assert.ok(fallThrough('short_grass') < -0.5, `vy ${fallThrough('short_grass')}`)
   })
+
+  // How far past the end of a floor (z=0) a player sneaks north, over a row of a block level with that floor.
+  function sneakPast (name, properties) {
+    const beyond = name ? Block.fromProperties(name, properties, 0) : air
+    const world = {
+      getBlock (pos) {
+        const at = pos.floored()
+        const b = at.y === 64 && at.z >= 0 ? stone : at.y === 64 ? beyond : air
+        b.position = at
+        return b
+      }
+    }
+    return -simulate(world, { ...noControl, forward: true, sneak: true }, 60).bot.entity.position.z
+  }
+
+  // As a Bedrock Dedicated Server (1.26.70) steps the player itself: held over open trapdoors and over low blocks
+  // more than a step down, and let down a step of up to 0.5675.
+  it('holds a sneaking player at an edge by the shapes under it', function () {
+    const openTrapdoor = { direction: 1, open_bit: 1, upside_down_bit: 0 } // its plate at the east side
+    for (const past of [sneakPast(null), sneakPast('white_carpet', {}), sneakPast('daylight_detector', { redstone_signal: 0 })]) {
+      assert.ok(past > 0.2 && past <= 0.3, `held at the edge: ${past}`)
+    }
+    const past = sneakPast('spruce_trapdoor', openTrapdoor)
+    assert.ok(past > 0.2 && past <= 0.3, `held at the open trapdoor: ${past}`)
+    assert.ok(sneakPast('smooth_stone_slab', { 'minecraft:vertical_half': 'bottom' }) > 1, 'let down onto a slab')
+    assert.ok(sneakPast('magma', {}) > 1, 'let on over a floor of magma')
+  })
 })
