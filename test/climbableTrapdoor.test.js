@@ -60,6 +60,8 @@ describe('Trapdoor above a ladder on 1.21+ and with newer trapdoors', () => {
     ['1.21.4', ['pale_oak_trapdoor']],
     ['26.1', ['oak_trapdoor', 'iron_trapdoor', 'pale_oak_trapdoor', 'bamboo_trapdoor', 'oxidized_copper_trapdoor', 'waxed_exposed_copper_trapdoor']]
   ]
+  // Poplar came with 26.4, and is tested once minecraft-data has that version's blocks.
+  if (require('minecraft-data')('26.4')) cases.push(['26.4', ['poplar_trapdoor', 'oak_trapdoor']])
   for (const [version, names] of cases) {
     for (const name of names) {
       it(`open ${name} is climbable in ${version}`, () => {

@@ -55,6 +55,7 @@ function Physics (mcData, world) {
   if (blocksByName.cherry_trapdoor) { trapdoorIds.add(blocksByName.cherry_trapdoor.id) } // 1.20+
   if (blocksByName.bamboo_trapdoor) { trapdoorIds.add(blocksByName.bamboo_trapdoor.id) } // 1.20+
   if (blocksByName.pale_oak_trapdoor) { trapdoorIds.add(blocksByName.pale_oak_trapdoor.id) } // 1.21.4+
+  if (blocksByName.poplar_trapdoor) { trapdoorIds.add(blocksByName.poplar_trapdoor.id) } // 26.4+
   for (const age of ['', 'exposed_', 'weathered_', 'oxidized_']) { // copper, waxed or not, 1.21+
     const copper = blocksByName[`${age}copper_trapdoor`]
     const waxed = blocksByName[`waxed_${age}copper_trapdoor`]
