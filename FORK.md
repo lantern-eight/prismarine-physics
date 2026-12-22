@@ -38,6 +38,7 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
 | The same before 1.13: the wooden trapdoor, plain `trapdoor` there, is climbed, and a closed one is not (`open` is the text `'false'` there, which our own fix took for open) | @Pix3lPirat3's PR, head `c9b7a72`. Bedrock's oak trapdoor is named `trapdoor` too, so the Bedrock fix below leans on it | [#170](https://github.com/PrismarineJS/prismarine-physics/pull/170) open | both | A release has #170 |
 | Poplar's trapdoor (26.4) is one of them | Our fix, `fix/poplar-trapdoor`, cut from `integration`, since it needs both #171 and #174 | Not offered yet: it waits for those two | both | A release has #171 and 26.4's poplar trapdoor |
 | On Bedrock the same trapdoor is climbed, its state read by Bedrock's names | Our fix, `bedrock-fix/trapdoor-above-ladder`, moved here from Mindcraft's patch | [Pix3lPirat3/prismarine-physics#4](https://github.com/Pix3lPirat3/prismarine-physics/pull/4) open | Bedrock | #152 has it, and is released |
+| On Bedrock a player climbs cave vines, with berries or without, and the nether vines, by Bedrock's names for them | Our fix, `bedrock-fix/climb-vines` | Not offered yet. Nobody else has it (searched in both repositories) | Bedrock | #152 has it, and is released |
 
 ## Releases
 
