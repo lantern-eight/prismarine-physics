@@ -40,9 +40,26 @@ function Physics (mcData, world) {
   const vineId = blocksByName.vine.id
   const scaffoldingId = blocksByName.scaffolding ? blocksByName.scaffolding.id : -1 // 1.14+
 
-  // Every trapdoor, by name: wood, iron, bamboo, pale oak and the copper ones. (Before 1.13 the wooden one was
-  // plain `trapdoor`.)
-  const trapdoorIds = new Set(mcData.blocksArray.filter(block => block.name === 'trapdoor' || block.name.endsWith('_trapdoor')).map(block => block.id))
+  const trapdoorIds = new Set()
+  if (blocksByName.iron_trapdoor) { trapdoorIds.add(blocksByName.iron_trapdoor.id) } // 1.8+
+  if (blocksByName.acacia_trapdoor) { trapdoorIds.add(blocksByName.acacia_trapdoor.id) } // 1.13+
+  if (blocksByName.birch_trapdoor) { trapdoorIds.add(blocksByName.birch_trapdoor.id) } // 1.13+
+  if (blocksByName.jungle_trapdoor) { trapdoorIds.add(blocksByName.jungle_trapdoor.id) } // 1.13+
+  if (blocksByName.oak_trapdoor) { trapdoorIds.add(blocksByName.oak_trapdoor.id) } // 1.13+
+  if (blocksByName.dark_oak_trapdoor) { trapdoorIds.add(blocksByName.dark_oak_trapdoor.id) } // 1.13+
+  if (blocksByName.spruce_trapdoor) { trapdoorIds.add(blocksByName.spruce_trapdoor.id) } // 1.13+
+  if (blocksByName.crimson_trapdoor) { trapdoorIds.add(blocksByName.crimson_trapdoor.id) } // 1.16+
+  if (blocksByName.warped_trapdoor) { trapdoorIds.add(blocksByName.warped_trapdoor.id) } // 1.16+
+  if (blocksByName.mangrove_trapdoor) { trapdoorIds.add(blocksByName.mangrove_trapdoor.id) } // 1.19+
+  if (blocksByName.cherry_trapdoor) { trapdoorIds.add(blocksByName.cherry_trapdoor.id) } // 1.20+
+  if (blocksByName.bamboo_trapdoor) { trapdoorIds.add(blocksByName.bamboo_trapdoor.id) } // 1.20+
+  if (blocksByName.pale_oak_trapdoor) { trapdoorIds.add(blocksByName.pale_oak_trapdoor.id) } // 1.21.4+
+  for (const age of ['', 'exposed_', 'weathered_', 'oxidized_']) { // copper, waxed or not, 1.21+
+    const copper = blocksByName[`${age}copper_trapdoor`]
+    const waxed = blocksByName[`waxed_${age}copper_trapdoor`]
+    if (copper) { trapdoorIds.add(copper.id) }
+    if (waxed) { trapdoorIds.add(waxed.id) }
+  }
 
   const waterLike = new Set()
   if (blocksByName.seagrass) waterLike.add(blocksByName.seagrass.id) // 1.13+
