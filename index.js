@@ -41,6 +41,7 @@ function Physics (mcData, world) {
   const scaffoldingId = blocksByName.scaffolding ? blocksByName.scaffolding.id : -1 // 1.14+
 
   const trapdoorIds = new Set()
+  if (blocksByName.trapdoor) { trapdoorIds.add(blocksByName.trapdoor.id) } // wooden, before 1.13
   if (blocksByName.iron_trapdoor) { trapdoorIds.add(blocksByName.iron_trapdoor.id) } // 1.8+
   if (blocksByName.acacia_trapdoor) { trapdoorIds.add(blocksByName.acacia_trapdoor.id) } // 1.13+
   if (blocksByName.birch_trapdoor) { trapdoorIds.add(blocksByName.birch_trapdoor.id) } // 1.13+
@@ -529,7 +530,8 @@ function Physics (mcData, world) {
         if (bedrockTrapdoorFacing[hatch.direction] !== bedrockLadderFacing[ladder.facing_direction]) { return false } // condition 3
         return true
       }
-      if (!hatch.open) { return false } // condition 2.
+      // Before 1.13 the properties come from strings, so open is 'true' or 'false'
+      if (hatch.open !== true && hatch.open !== 'true') { return false } // condition 2.
       if (hatch.facing !== ladder.facing) { return false } // condition 3
       return true
     }
