@@ -519,15 +519,11 @@ function Physics (mcData, world) {
     vel.z += dir.z
   }
 
-  // Bedrock's data names no Java version, so it is asked by edition: Bedrock climbs an open trapdoor above a ladder too.
-  const climbableTrapdoorFeature = isBedrock || supportFeature('climbableTrapdoor')
+  // Java's rule alone: a Bedrock server lets a player fall through an open trapdoor's cell, whatever is under it.
+  const climbableTrapdoorFeature = supportFeature('climbableTrapdoor')
   const sprintSurvivesMinorCollision = supportFeature('sprintSurvivesMinorCollision')
   const sneakStopsSprinting = supportFeature('sneakStopsSprinting')
   const sneakSinksInWater = supportFeature('sneakSinksInWater')
-  // Bedrock gives a trapdoor's `direction` and a ladder's `facing_direction` as numbers; these are the Java facings
-  // they match (the side of the cell the hatch or the ladder lies against)
-  const bedrockTrapdoorFacing = ['east', 'west', 'south', 'north']
-  const bedrockLadderFacing = [null, null, 'north', 'south', 'west', 'east']
   function isOnLadder (world, pos) {
     const block = world.getBlock(pos)
     if (!block) { return false }
@@ -544,12 +540,6 @@ function Physics (mcData, world) {
       if (blockBelow.type !== ladderId) { return false } // condition 1.
       const hatch = block.getProperties()
       const ladder = blockBelow.getProperties()
-      if (isBedrock) {
-        // Bedrock names the state `open_bit` and `direction` on the trapdoor, `facing_direction` on the ladder
-        if (!Number(hatch.open_bit)) { return false } // condition 2.
-        if (bedrockTrapdoorFacing[hatch.direction] !== bedrockLadderFacing[ladder.facing_direction]) { return false } // condition 3
-        return true
-      }
       // Before 1.13 the properties come from strings, so open is 'true' or 'false'
       if (hatch.open !== true && hatch.open !== 'true') { return false } // condition 2.
       if (hatch.facing !== ladder.facing) { return false } // condition 3

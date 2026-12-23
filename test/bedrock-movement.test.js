@@ -218,39 +218,27 @@ describe('bedrock physics', function () {
     })
   }
 
-  // An open trapdoor right above a ladder that faces the same way is climbed like the ladder. On anything climbable a
-  // falling player is held to the ladder's slow descent, so one tick of falling tells climbable from not (the
-  // fall stays above the hatch of a closed one).
-  function fallOnTrapdoor ({ open = true, direction = 3, ladderFacing = 2 } = {}) {
-    const ladder = Block.fromProperties('ladder', { facing_direction: ladderFacing }, 0)
-    const hatch = Block.fromProperties('spruce_trapdoor', { open_bit: open ? 1 : 0, direction, upside_down_bit: 0 }, 0)
-    const world = worldFrom(null)
-    const base = world.getBlock
-    world.getBlock = pos => {
-      const at = pos.floored()
-      if (at.x === 0 && at.z === 0 && (at.y === 65 || at.y === 66)) {
-        const b = at.y === 65 ? ladder : hatch
-        b.position = at
-        return b
+  // Java's rule that an open trapdoor right above a ladder is climbed like it doesn't hold on Bedrock: on a Bedrock
+  // Dedicated Server (1.26.70) a player coming up a ladder rises a third of a block past it into the hatch, and falls
+  // back, whichever way the hatch faces. It gets out by stepping onto the ladder's top, and jumping from there.
+  it('does not climb an open trapdoor above a ladder', function () {
+    const ladder = Block.fromProperties('ladder', { facing_direction: 2 }, 0)
+    for (const name of ['trapdoor', 'spruce_trapdoor']) {
+      for (const direction of [0, 1, 2, 3]) {
+        const hatch = Block.fromProperties(name, { open_bit: 1, direction, upside_down_bit: 0 }, 0)
+        const world = worldFrom(null)
+        const base = world.getBlock
+        world.getBlock = pos => {
+          const at = pos.floored()
+          if (at.x !== 0 || at.z !== 0 || at.y < 65 || at.y > 70) return base(pos)
+          const b = at.y === 70 ? hatch : ladder
+          b.position = at
+          return b
+        }
+        const { maxY } = simulate(world, { ...noControl, jump: true }, 60)
+        assert.ok(maxY > 70 && maxY < 70.4, `${name}, direction ${direction}: rose to ${maxY}`)
       }
-      return base(pos)
     }
-    const { bot } = simulate(world, noControl, 1, b => {
-      b.entity.position = new Vec3(0.5, 66.5, 0.5)
-      b.entity.velocity = new Vec3(0, -0.25, 0)
-      b.entity.onGround = false
-    })
-    return bot.entity.velocity.y
-  }
-
-  it('holds a player on an open trapdoor above a ladder facing the same way', function () {
-    // trapdoor direction 3 and ladder facing_direction 2 both lie against the north side of the cell
-    assert.ok(fallOnTrapdoor() > -0.27, `the trapdoor was climbable: vy ${fallOnTrapdoor()}`)
-  })
-
-  it('lets a player fall through a closed trapdoor cell or one facing another way', function () {
-    assert.ok(fallOnTrapdoor({ open: false }) < -0.3, 'closed')
-    assert.ok(fallOnTrapdoor({ direction: 2 }) < -0.3, 'facing south over a ladder facing north')
   })
 
   // On anything climbable a falling player is held to the ladder's slow descent, so one tick of falling tells climbable
