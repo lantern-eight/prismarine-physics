@@ -43,6 +43,7 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
 | On Bedrock a player goes up a ladder or a vine at 0.2 blocks a tick and slides at 0.2, and at 0.15 on scaffolding, by the whole of it each tick, as the server steps it | Our fix, `bedrock-fix/ladder-speeds` | Not offered yet | Bedrock | #152 has it, and is released |
 | On Bedrock scaffolding holds up who stands on it, and one who sneaks climbs down through it | Our fix, `bedrock-fix/stand-on-scaffolding` | Not offered yet | Bedrock | #152 has it, and is released |
 | A sneaking player is still held at an edge while it has fallen less than a step (1.16.2 and later), and let go on its way up (1.20.5 and later) | Our fix, `fix/sneak-holds-just-off-edge` | Not offered yet | Java | A release has it |
+| The sprint modifier a server sends since 1.21 (`minecraft:sprinting`) is taken out before the engine adds its own, so sprinting counts once | @Pix3lPirat3's PR, head `a5e8998`, taken by `take/sprint-modifier-once` | [#168](https://github.com/PrismarineJS/prismarine-physics/pull/168) open | Java | A release has #168 |
 
 ## Releases
 
@@ -52,6 +53,7 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
 | `v1.11.1-int.2` | 2026-12-21 | Minecraft 26.4 (#174): 26.4 gets every movement rule 26.1 has, and brittle ice is as slippery as ice. 26.4 is added to our own `climbableTrapdoor` and `sneakSinksInWater` lists in the merge |
 | `v1.11.1-int.3` | 2026-12-22 | An open trapdoor over a ladder is climbed as the game does it, by #171 and #170 in place of our own fix (which took a closed one before 1.13 for open), 26.4's poplar one too; a sneaking player is held at an edge over an open trapdoor or a carpet; on Bedrock, cave vines with and without berries and the nether vines are climbed. The sneak and the trapdoors change Java too |
 | `v1.11.1-int.4` | 2026-12-24 | On Bedrock, ladders, vines and scaffolding at the server's speeds, scaffolding stood on, and no climbing in an open trapdoor; on Java, a sneaking player that has just come off an edge is held. Nothing else |
+| `v1.11.1-int.5` | 2026-12-24 | A sprint's modifier counts once when the server sends it too (#168). It matters with mineflayer `v4.39.0-int.12`, from which on the server's attribute is found. Nothing else |
 
 ## Working Here
 
@@ -73,7 +75,7 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
   Bedrock data through prismarine-registry, and nothing needs a server. Nothing fails before any change of ours:
   71 pass on the old Java pin (`860b030`), 81 on the old Bedrock pin (`dc75f1d`), 152 on `v1.11.1-int.1`.
   With #174: 153, the brittle ice one only with 26.4's data (copy this project's fork of minecraft-data into
-  `node_modules`). With #170 and #171 in place of our own trapdoor fix, the Bedrock vines and the sneak at an edge: 169. 178 at `v1.11.1-int.4`.
+  `node_modules`). With #170 and #171 in place of our own trapdoor fix, the Bedrock vines and the sneak at an edge: 169. 178 at `v1.11.1-int.4`, @N@ at `v1.11.1-int.5`.
 - **A new game version:** `lib/features.json` names versions one by one, so add the version to every list that
   has the one before it, the lists of our own fixes included (`test/features.test.js` fails for one left out).
 
