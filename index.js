@@ -222,11 +222,23 @@ function Physics (mcData, world) {
 
   // Player.canFallAtLeast: whether a player moved by dx, dz would have nothing under it. What counts is the shapes under
   // its footprint, not the cells they are in: an open trapdoor holds a player up only over its thin plate.
-  function canFallFrom (world, pos, dx, dz) {
+  function canFallFrom (world, pos, dx, dz, drop = sneakDrop) {
     const under = getPlayerBB(pos).offset(dx, 0, dz).contract(1e-7, 0, 1e-7)
     under.maxY = pos.y
-    under.minY = pos.y - sneakDrop - 1e-7
+    under.minY = pos.y - drop - 1e-7
     return !getSurroundingBBs(world, under).some(blockBB => blockBB.intersects(under))
+  }
+
+  const sneakHoldsJustOffEdge = supportFeature('sneakHoldsJustOffEdge')
+  const sneakLetsJumpsGo = supportFeature('sneakLetsJumpsGo')
+  // Player.maybeBackOffFromEdge: is this player one that sneaking stops at an edge? One that stands, and since 1.16
+  // (Player.isAboveGround) one that has just stepped off, over ground still within a step of where it stood.
+  function sneakHolds (entity, world, dy) {
+    if (!entity.control.sneak || (sneakLetsJumpsGo && dy > 0)) return false
+    if (entity.onGround) return true
+    if (!sneakHoldsJustOffEdge || entity.flying) return false
+    const drop = sneakDrop - (entity.fallDistance ?? 0)
+    return drop > 0 && !canFallFrom(world, entity.pos, 0, 0, drop)
   }
 
   function moveEntity (entity, world, dx, dy, dz) {
@@ -243,13 +255,14 @@ function Physics (mcData, world) {
       vel.y = 0
       vel.z = 0
       entity.isInWeb = false
+      entity.fallDistance = 0
     }
 
     let oldVelX = dx
     const oldVelY = dy
     let oldVelZ = dz
 
-    if (entity.control.sneak && entity.onGround) {
+    if (sneakHolds(entity, world, dy)) {
       const step = 0.05
 
       for (; dx !== 0 && canFallFrom(world, pos, dx, 0); oldVelX = dx) {
@@ -376,6 +389,9 @@ function Physics (mcData, world) {
     entity.minorHorizontalCollision = entity.isCollidedHorizontally && isHorizontalCollisionMinor(entity, dx, dz)
     entity.isCollidedVertically = dy !== oldVelY
     entity.onGround = entity.isCollidedVertically && oldVelY < 0
+    // Entity.checkFallDamage: how far the player has fallen since it last stood, climbed or swam
+    if (entity.onGround || entity.isInWater) entity.fallDistance = 0
+    else if (dy < 0) entity.fallDistance = (entity.fallDistance ?? 0) - dy
 
     const blockAtFeet = world.getBlock(pos.offset(0, -0.2, 0))
 
@@ -762,6 +778,7 @@ function Physics (mcData, world) {
         // ground keeps its own speed for its first tick.
         const jumpsOff = entity.onGround && entity.control.jump
         if (isBedrock && !jumpsOff && (entity.isCollidedHorizontally || entity.control.jump)) vel.y = speed
+        entity.fallDistance = 0
       }
 
       moveEntity(entity, world, vel.x, vel.y, vel.z)
@@ -1048,6 +1065,7 @@ class PlayerState {
     this.isInLava = bot.entity.isInLava
     this.lavaHeight = bot.entity.lavaHeight ?? 0
     this.isInWeb = bot.entity.isInWeb
+    this.fallDistance = bot.entity.fallDistance ?? 0
     this.isCollidedHorizontally = bot.entity.isCollidedHorizontally
     this.minorHorizontalCollision = bot.entity.minorHorizontalCollision ?? false
     this.isCollidedVertically = bot.entity.isCollidedVertically
@@ -1100,6 +1118,7 @@ class PlayerState {
     bot.entity.isInLava = this.isInLava
     bot.entity.lavaHeight = this.lavaHeight
     bot.entity.isInWeb = this.isInWeb
+    bot.entity.fallDistance = this.fallDistance
     bot.entity.isCollidedHorizontally = this.isCollidedHorizontally
     bot.entity.minorHorizontalCollision = this.minorHorizontalCollision
     bot.entity.isCollidedVertically = this.isCollidedVertically
