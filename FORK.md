@@ -38,8 +38,11 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
 | The same before 1.13: the wooden trapdoor, plain `trapdoor` there, is climbed, and a closed one is not (`open` is the text `'false'` there, which our own fix took for open) | @Pix3lPirat3's PR, head `c9b7a72`. Bedrock's oak trapdoor is named `trapdoor` too, so the Bedrock fix below leans on it | [#170](https://github.com/PrismarineJS/prismarine-physics/pull/170) open | both | A release has #170 |
 | Poplar's trapdoor (26.4) is one of them | Our fix, `fix/poplar-trapdoor`, cut from `integration`, since it needs both #171 and #174 | Not offered yet: it waits for those two | both | A release has #171 and 26.4's poplar trapdoor |
 | A sneaking player is held at an edge by the shapes under it, not by whether the cell there has a block: over an open trapdoor, and over a carpet or a daylight detector more than a step down | Our fix, `fix/sneak-holds-at-open-shapes`. It is what 26.4's code does (`Player.maybeBackOffFromEdge`), and what a Bedrock Dedicated Server 1.26.71 does with the player when it steps it itself | [#175](https://github.com/PrismarineJS/prismarine-physics/pull/175) open | both | A release has #175 |
-| On Bedrock the same trapdoor is climbed, its state read by Bedrock's names | Our fix, `bedrock-fix/trapdoor-above-ladder`, moved here from Mindcraft's patch | [Pix3lPirat3/prismarine-physics#4](https://github.com/Pix3lPirat3/prismarine-physics/pull/4) open | Bedrock | #152 has it, and is released |
+| On Bedrock an open trapdoor above a ladder is **not** climbed, whichever way it faces: stepped through on a Bedrock Dedicated Server with a second player watching | Our fix, `take/bedrock-ladders`. It takes back our own `bedrock-fix/trapdoor-above-ladder`, which had it climbed as on Java | [Pix3lPirat3/prismarine-physics#4](https://github.com/Pix3lPirat3/prismarine-physics/pull/4), open, offers what was wrong | Bedrock | #152 doesn't climb it, which is so without #4 |
 | On Bedrock a player climbs cave vines, with berries or without, and the nether vines, by Bedrock's names for them | Our fix, `bedrock-fix/climb-vines` (first committed here as `c0e511f`, the same code) | [Pix3lPirat3/prismarine-physics#5](https://github.com/Pix3lPirat3/prismarine-physics/pull/5) open | Bedrock | #152 has it, and is released |
+| On Bedrock a player goes up a ladder or a vine at 0.2 blocks a tick and slides at 0.2, and at 0.15 on scaffolding, by the whole of it each tick, as the server steps it | Our fix, `bedrock-fix/ladder-speeds` | Not offered yet | Bedrock | #152 has it, and is released |
+| On Bedrock scaffolding holds up who stands on it, and one who sneaks climbs down through it | Our fix, `bedrock-fix/stand-on-scaffolding` | Not offered yet | Bedrock | #152 has it, and is released |
+| A sneaking player is still held at an edge while it has fallen less than a step (1.16.2 and later), and let go on its way up (1.20.5 and later) | Our fix, `fix/sneak-holds-just-off-edge` | Not offered yet | Java | A release has it |
 
 ## Releases
 
@@ -48,6 +51,7 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
 | `v1.11.1-int.1` | 2026-12-21 | First tag of `integration`: `java-combined` (Java) and `bedrock-combined` (Bedrock) in one, plus the two trapdoor fixes that were in Mindcraft's patch |
 | `v1.11.1-int.2` | 2026-12-21 | Minecraft 26.4 (#174): 26.4 gets every movement rule 26.1 has, and brittle ice is as slippery as ice. 26.4 is added to our own `climbableTrapdoor` and `sneakSinksInWater` lists in the merge |
 | `v1.11.1-int.3` | 2026-12-22 | An open trapdoor over a ladder is climbed as the game does it, by #171 and #170 in place of our own fix (which took a closed one before 1.13 for open), 26.4's poplar one too; a sneaking player is held at an edge over an open trapdoor or a carpet; on Bedrock, cave vines with and without berries and the nether vines are climbed. The sneak and the trapdoors change Java too |
+| `v1.11.1-int.4` | 2026-12-24 | On Bedrock, ladders, vines and scaffolding at the server's speeds, scaffolding stood on, and no climbing in an open trapdoor; on Java, a sneaking player that has just come off an edge is held. Nothing else |
 
 ## Working Here
 
@@ -69,7 +73,7 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
   Bedrock data through prismarine-registry, and nothing needs a server. Nothing fails before any change of ours:
   71 pass on the old Java pin (`860b030`), 81 on the old Bedrock pin (`dc75f1d`), 152 on `v1.11.1-int.1`.
   With #174: 153, the brittle ice one only with 26.4's data (copy this project's fork of minecraft-data into
-  `node_modules`). With #170 and #171 in place of our own trapdoor fix, the Bedrock vines and the sneak at an edge: 169.
+  `node_modules`). With #170 and #171 in place of our own trapdoor fix, the Bedrock vines and the sneak at an edge: 169. 178 at `v1.11.1-int.4`.
 - **A new game version:** `lib/features.json` names versions one by one, so add the version to every list that
   has the one before it, the lists of our own fixes included (`test/features.test.js` fails for one left out).
 
