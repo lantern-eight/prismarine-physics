@@ -75,7 +75,7 @@ without which a 26.3 bot gets the wrong liquid gravity and can't climb vines by 
   Bedrock data through prismarine-registry, and nothing needs a server. Nothing fails before any change of ours:
   71 pass on the old Java pin (`860b030`), 81 on the old Bedrock pin (`dc75f1d`), 152 on `v1.11.1-int.1`.
   With #174: 153, the brittle ice one only with 26.4's data (copy this project's fork of minecraft-data into
-  `node_modules`). With #170 and #171 in place of our own trapdoor fix, the Bedrock vines and the sneak at an edge: 169. 178 at `v1.11.1-int.4`, @N@ at `v1.11.1-int.5`.
+  `node_modules`). With #170 and #171 in place of our own trapdoor fix, the Bedrock vines and the sneak at an edge: 169. 178 at `v1.11.1-int.4`, 179 at `v1.11.1-int.5`.
 - **A new game version:** `lib/features.json` names versions one by one, so add the version to every list that
   has the one before it, the lists of our own fixes included (`test/features.test.js` fails for one left out).
 
