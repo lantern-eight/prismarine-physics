@@ -15,6 +15,16 @@ function Physics (mcData, world) {
   // attribute table and Java feature flags, so a few constructor reads need edition-aware fallbacks.
   const isBedrock = mcData.type === 'bedrock'
 
+  // Minecraft 1.21.2 moved the block step-on callback (SlimeBlock.stepOn, via applyEffectsFromBlocks) to run AFTER
+  // LivingEntity.travel applies gravity and drag, instead of inside Entity.move before travel. The slime multiplier reads
+  // vel.y, so the timing changes the result: keep the pre-travel call for older versions and a post-travel one from 1.21.2.
+  const slimeStepOnAfterTravel = mcData.version['>=']('1.21.2')
+  // Since 1.20 the game keeps the block the player stands on (Entity.checkSupportingBlock) and reads the blocks
+  // under the player in its column (Entity.getOnPos)
+  const supportingBlocks = mcData.version['>=']('1.20')
+  const fenceIds = new Set(mcData.blocksArray.filter(b => /_fence$/.test(b.name)).map(b => b.id))
+  const wallOrGateIds = new Set(mcData.blocksArray.filter(b => /_wall$|_fence_gate$/.test(b.name)).map(b => b.id))
+
   // Block Slipperiness
   // https://www.mcpk.wiki/w/index.php?title=Slipperiness
   const blockSlipperiness = {}
@@ -91,7 +101,7 @@ function Physics (mcData, world) {
     negligeableVelocity: 0.003, // actually 0.005 for 1.8, but seems fine
     soulsandSpeed: 0.4,
     honeyblockSpeed: 0.4,
-    honeyblockJumpSpeed: 0.4,
+    honeyblockJumpSpeed: 0.5,
     ladderMaxSpeed: 0.15,
     ladderClimbSpeed: 0.2,
     playerHalfWidth: 0.3,
@@ -120,6 +130,7 @@ function Physics (mcData, world) {
     slowFalling: 0.125,
     // Java exposes the movement-speed attribute name in mcData; Bedrock has no attribute table, so use its resource id.
     movementSpeedAttribute: mcData.attributesByName?.movementSpeed?.resource ?? 'minecraft:movement',
+    movementEfficiencyAttribute: mcData.attributesByName?.movementEfficiency?.resource, // 1.21 and later
     sprintingUUID: '662a6b8d-da3e-4c1c-8813-96ea6097278d', // SPEED_MODIFIER_SPRINTING_UUID is from LivingEntity.java
     sprintingId: 'minecraft:sprinting' // 1.21+: modifiers have ids in place of UUIDs (SPEED_MODIFIER_SPRINTING_ID)
   }
@@ -399,6 +410,7 @@ function Physics (mcData, world) {
     // Entity.checkFallDamage: how far the player has fallen since it last stood, climbed or swam
     if (entity.onGround || entity.isInWater) entity.fallDistance = 0
     else if (dy < 0) entity.fallDistance = (entity.fallDistance ?? 0) - dy
+    entity.supportingBlockPos = supportingBlocks && entity.onGround ? findSupportingBlock(world, playerBB, pos, dx, dz) : null
 
     const blockAtFeet = world.getBlock(pos.offset(0, -0.2, 0))
 
@@ -411,6 +423,12 @@ function Physics (mcData, world) {
         vel.y = 0
       }
     }
+
+    // Before 1.21.2 the game runs SlimeBlock.stepOn here inside Entity.move - after the landing/bounce sets vel.y but
+    // before LivingEntity.travel applies gravity and drag, so the multiplier reads the bounced vel.y. From 1.21.2 the
+    // callback moved to after travel (slimeStepOnAfterTravel), so for those versions it is applied at the end of the land
+    // branch instead of here.
+    if (!slimeStepOnAfterTravel) applyStepOn(entity, world)
 
     // Finally, apply block collisions (web, soulsand...)
     playerBB.contract(0.001, 0.001, 0.001)
@@ -446,16 +464,97 @@ function Physics (mcData, world) {
       }
     }
     if (supportFeature('velocityBlocksOnTop')) {
-      const blockBelow = world.getBlock(entity.pos.floored().offset(0, -0.5, 0))
-      if (blockBelow) {
-        if (blockBelow.type === soulsandId) {
-          vel.x *= physics.soulsandSpeed
-          vel.z *= physics.soulsandSpeed
-        } else if (blockBelow.type === honeyblockId) {
-          vel.x *= physics.honeyblockSpeed
-          vel.z *= physics.honeyblockSpeed
+      // Entity.getBlockSpeedFactor, applied at the end of every move: the block at the feet, or,
+      // when that one has no factor and is not water or a bubble column, the block the player
+      // stands on (soul sand, honey)
+      const speedFactor = blockSpeedFactor(world, entity)
+      vel.x *= speedFactor
+      vel.z *= speedFactor
+    }
+  }
+
+  // Entity.checkSupportingBlock: among the blocks touching the underside of the box, the one
+  // closest to the player; it is what the game treats as the block the player stands on. When
+  // nothing is under the box after the move (the player just walked off an edge but the y
+  // collision still held it), the game looks under where the box was before the horizontal move.
+  function findSupportingBlock (world, playerBB, pos, dx, dz) {
+    const underside = new AABB(playerBB.minX, playerBB.minY - 1e-6, playerBB.minZ, playerBB.maxX, playerBB.minY, playerBB.maxZ)
+    return findSupportingBlockIn(world, underside, pos) ?? findSupportingBlockIn(world, underside.offset(-dx, 0, -dz), pos)
+  }
+
+  function findSupportingBlockIn (world, underside, pos) {
+    let best = null
+    let bestDist = Infinity
+    const cursor = new Vec3(0, 0, 0)
+    for (cursor.y = Math.floor(underside.minY); cursor.y <= Math.floor(underside.maxY); cursor.y++) {
+      for (cursor.z = Math.floor(underside.minZ); cursor.z <= Math.floor(underside.maxZ); cursor.z++) {
+        for (cursor.x = Math.floor(underside.minX); cursor.x <= Math.floor(underside.maxX); cursor.x++) {
+          const block = world.getBlock(cursor)
+          if (!block || !block.shapes) continue
+          for (const shape of block.shapes) {
+            const blockBB = new AABB(shape[0], shape[1], shape[2], shape[3], shape[4], shape[5]).offset(cursor.x, cursor.y, cursor.z)
+            if (!blockBB.intersects(underside)) continue
+            const dist = (cursor.x + 0.5 - pos.x) ** 2 + (cursor.y + 0.5 - pos.y) ** 2 + (cursor.z + 0.5 - pos.z) ** 2
+            if (dist < bestDist) {
+              bestDist = dist
+              best = cursor.clone()
+            }
+            break
+          }
         }
       }
+    }
+    return best
+  }
+
+  // Entity.getOnPos(offset): the block `offset` below the feet, in the supporting block's column when there is one
+  // (a carpet's speed comes from the soul sand under it). Under a fence (offsets up to 0.5), a wall or a fence gate
+  // it is the supporting block itself.
+  function getOnPos (entity, world, offset) {
+    const support = entity.supportingBlockPos
+    if (!support) return entity.pos.offset(0, -offset, 0).floored()
+    if (offset <= 1e-5) return support
+    const block = world.getBlock(support)
+    if (block && ((offset <= 0.5 && fenceIds.has(block.type)) || wallOrGateIds.has(block.type))) return support
+    return new Vec3(support.x, Math.floor(entity.pos.y - offset), support.z)
+  }
+
+  function blockSpeedFactorOf (block) {
+    if (!block) return 1
+    if (block.type === soulsandId) return physics.soulsandSpeed
+    if (block.type === honeyblockId) return physics.honeyblockSpeed
+    return 1
+  }
+
+  function blockSpeedFactor (world, entity) {
+    const here = world.getBlock(entity.pos.floored())
+    let factor = blockSpeedFactorOf(here)
+    if (factor === 1 && !(here && (waterIds.includes(here.type) || here.type === bubblecolumnId))) {
+      factor = blockSpeedFactorOf(world.getBlock(getOnPos(entity, world, 0.500001)))
+    }
+    // LivingEntity.getBlockSpeedFactor (1.21 and later): the player's movement efficiency, which Soul Speed boots set
+    // to 1 on soul sand, takes that much of the slowing away
+    const efficiency = entity.attributes?.[physics.movementEfficiencyAttribute]
+    return efficiency ? factor + (1 - factor) * attribute.getAttributeValue(efficiency) : factor
+  }
+
+  // Entity.getBlockJumpFactor: the block at the feet, else the block under them
+  function blockJumpFactor (world, entity) {
+    const jumpFactorOf = (block) => block && block.type === honeyblockId ? physics.honeyblockJumpSpeed : 1
+    const factor = jumpFactorOf(world.getBlock(entity.pos.floored()))
+    return factor !== 1 ? factor : jumpFactorOf(world.getBlock(getOnPos(entity, world, 0.500001)))
+  }
+
+  // SlimeBlock.stepOn: standing on slime scales the horizontal velocity by 0.4 + |vy| * 0.2 while |vy| < 0.1, unless
+  // sneaking. It reads whatever vel.y is at the point it runs - the bounced value before travel (pre-1.21.2) or the
+  // post-gravity value after travel (1.21.2+); the callers gate that on slimeStepOnAfterTravel.
+  function applyStepOn (entity, world) {
+    if (!supportFeature('velocityBlocksOnTop') || !entity.onGround || entity.control.sneak) return
+    const onBlock = world.getBlock(getOnPos(entity, world, 0.2))
+    if (onBlock && onBlock.type === slimeBlockId && Math.abs(entity.vel.y) < 0.1) {
+      const scale = 0.4 + Math.abs(entity.vel.y) * 0.2
+      entity.vel.x *= scale
+      entity.vel.z *= scale
     }
   }
 
@@ -811,6 +910,9 @@ function Physics (mcData, world) {
       }
       vel.x *= inertia
       vel.z *= inertia
+      // 1.21.2+: the block step-on runs after travel's gravity/drag (applyEffectsFromBlocks after LivingEntity.travel), so
+      // it reads the post-travel vel.y and the drag-reduced horizontal velocity.
+      if (slimeStepOnAfterTravel) applyStepOn(entity, world)
     }
   }
 
@@ -980,8 +1082,7 @@ function Physics (mcData, world) {
       if (entity.isInWater || entity.isInLava) {
         vel.y += 0.04
       } else if (entity.onGround && entity.jumpTicks === 0) {
-        const blockBelow = world.getBlock(entity.pos.floored().offset(0, -0.5, 0))
-        vel.y = Math.fround(0.42) * ((blockBelow && blockBelow.type === honeyblockId) ? physics.honeyblockJumpSpeed : 1)
+        vel.y = Math.fround(0.42) * blockJumpFactor(world, entity)
         if (entity.jumpBoost > 0) {
           vel.y += 0.1 * entity.jumpBoost
         }
@@ -1076,6 +1177,7 @@ class PlayerState {
     this.lavaHeight = bot.entity.lavaHeight ?? 0
     this.isInWeb = bot.entity.isInWeb
     this.fallDistance = bot.entity.fallDistance ?? 0
+    this.supportingBlockPos = bot.entity.supportingBlockPos ?? null
     this.isCollidedHorizontally = bot.entity.isCollidedHorizontally
     this.minorHorizontalCollision = bot.entity.minorHorizontalCollision ?? false
     this.isCollidedVertically = bot.entity.isCollidedVertically
@@ -1129,6 +1231,7 @@ class PlayerState {
     bot.entity.lavaHeight = this.lavaHeight
     bot.entity.isInWeb = this.isInWeb
     bot.entity.fallDistance = this.fallDistance
+    bot.entity.supportingBlockPos = this.supportingBlockPos
     bot.entity.isCollidedHorizontally = this.isCollidedHorizontally
     bot.entity.minorHorizontalCollision = this.minorHorizontalCollision
     bot.entity.isCollidedVertically = this.isCollidedVertically
